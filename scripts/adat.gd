@@ -5,6 +5,8 @@ var mappa := "user://"
 var beall := {"nev": "", "nyelv": "", "zene": 0.45, "hang": 0.8, "teljes": false,
 	"azon": "", "tempo": 1.0, "segit": true}
 var stat := {}
+## a meccseken elnyert hajók: kapitány sorszáma (szövegként) -> hányszor nyerted el
+var flotta := {}
 const STAT_ALAP := {"jatszott": 0, "nyert": 0, "kincs": 0, "legjobb": 0, "sullyed": 0, "kepesseg": 0, "ido": 0.0}
 
 
@@ -24,6 +26,7 @@ func betolt() -> void:
 		beall["azon"] = "%08x%08x" % [randi(), randi()]
 		ment_beall()
 	Nyelv.aktualis = beall["nyelv"]
+	flotta = _olvas("flotta.json")
 	stat = STAT_ALAP.duplicate()
 	var s := _olvas("statisztika.json")
 	for k in stat:
@@ -73,6 +76,18 @@ func meccs_vege(a: Dictionary, en: int) -> void:
 			"kepesseg":
 				stat["kepesseg"] += 1
 	_ir("statisztika.json", stat)
+
+## egy elnyert hajó a gyűjteménybe; visszaadja, hányszor van már meg
+func zsakmany(kapitany: int) -> int:
+	var k := str(kapitany)
+	flotta[k] = int(flotta.get(k, 0)) + 1
+	_ir("flotta.json", flotta)
+	return int(flotta[k])
+
+
+func hajo_db(kapitany: int) -> int:
+	return int(flotta.get(str(kapitany), 0))
+
 
 func stat_torol() -> void:
 	stat = STAT_ALAP.duplicate()

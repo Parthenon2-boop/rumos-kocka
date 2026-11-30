@@ -1,8 +1,11 @@
 extends Control
 ## RUMOS KOCKA – menük, asztal, körök, animációk, online szoba.
 
-const VERZIO := "1.0"
+const VERZIO := "1.1"
 const GEP_NEVEK := ["Sós Samu", "Kampós Kata", "Vén Vendel", "Tengeri Teri", "Csontos Csaba", "Hordó Hugó"]
+## a gépi kalózok neve a kapitányuk neméhez igazodik (a játék indításakor)
+const GEP_NOI := ["Kampós Kata", "Tengeri Teri", "Sós Sári", "Viharos Vilma"]
+const GEP_FERFI := ["Sós Samu", "Vén Vendel", "Csontos Csaba", "Hordó Hugó", "Rozsdás Rudi", "Bátor Barnabás"]
 const CSET_DB := 6
 
 var mod := ""                 # "helyi", "gazda", "vendeg"
@@ -226,6 +229,7 @@ func _fomenu(hiba := "") -> void:
 		_gomb(v, Nyelv.t("folytat"), _folytat)
 	_gomb(v, Nyelv.t("uj_jatek"), _uj_jatek_menu)
 	_gomb(v, Nyelv.t("online"), _online_menu)
+	_gomb(v, Nyelv.t("flottam") + "  (%d / %d)" % [_flotta_db(), Szabaly.KAPITANY_DB], _flotta_menu)
 	_gomb(v, Nyelv.t("stat"), _stat_menu)
 	_gomb(v, Nyelv.t("beall"), _beall_menu)
 	if not OS.has_feature("web"):
@@ -245,7 +249,7 @@ func _szabaly_szoveg_panel(v: VBoxContainer, magas := 470.0) -> void:
 	var s: String = Nyelv.t("szabaly_szoveg")
 	for k in Szabaly.KAPITANY_DB:
 		s += "\n• [b]%s[/b] – %s" % [Nyelv.t("kapnev%d" % k), Nyelv.t("kap%d" % k)]
-	r.text = s + "\n\n" + Nyelv.t("szabaly_tipp")
+	r.text = s + "\n\n" + Nyelv.t("zsakmany_szabaly") + "\n\n" + Nyelv.t("szabaly_tipp")
 	g.add_child(r)
 
 
@@ -262,7 +266,7 @@ func _szabaly_menu(vissza := Callable()) -> void:
 
 func _uj_jatek_menu() -> void:
 	var k := _uj_kepernyo()
-	var v := _panel(k, 620)
+	var v := _panel(k, 760)
 	_cimke(v, Nyelv.t("uj_jatek"), 32, true, true)
 	_cimke(v, Nyelv.t("uj_magyaraz"), 16)
 	var sorok: Array = []
@@ -279,7 +283,13 @@ func _uj_jatek_menu() -> void:
 		n.text = Adat.nev() if i == 0 else GEP_NEVEK[i]
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(n)
-		sorok.append([tip, n])
+		# kapitány: embernél választható (hogy a portré illjen hozzá), a gép sorsol
+		var kap := _valaszto([Nyelv.t("kap_veletlen")] + range(Szabaly.KAPITANY_DB).map(func(k): return Nyelv.t("kapnev%d" % k)), 0)
+		kap.custom_minimum_size.x = 190
+		kap.visible = tip.selected == 0
+		h.add_child(kap)
+		tip.item_selected.connect(func(x): kap.visible = x == 0)
+		sorok.append([tip, n, kap])
 	var info := _cimke(v, "", 16)
 	var indit := Button.new()
 	var ellenoriz := func():
@@ -304,7 +314,8 @@ func _uj_jatek_menu() -> void:
 			var nev: String = s[1].text.strip_edges()
 			if nev == "":
 				nev = GEP_NEVEK[helyek.size()]
-			helyek.append({"tipus": "ember" if s[0].selected == 0 else "gep", "nev": nev.left(16), "azon": ""})
+			helyek.append({"tipus": "ember" if s[0].selected == 0 else "gep", "nev": nev.left(16), "azon": "",
+				"kapitany": s[2].selected - 1 if s[0].selected == 0 else -1})
 		if helyek[0]["tipus"] == "ember" and str(helyek[0]["nev"]) != Adat.nev():
 			Adat.beall["nev"] = helyek[0]["nev"]
 			Adat.ment_beall()
@@ -352,6 +363,45 @@ func _beall_menu(vissza := Callable()) -> void:
 			vissza.call()
 		else:
 			_fomenu())
+
+
+func _flotta_db() -> int:
+	var n := 0
+	for k in Szabaly.KAPITANY_DB:
+		n += 1 if Adat.hajo_db(k) > 0 else 0
+	return n
+
+
+## a meccseken elnyert hajók gyűjteménye
+func _flotta_menu() -> void:
+	var k := _uj_kepernyo()
+	var v := _panel(k, 900)
+	_cimke(v, Nyelv.t("flottam"), 32, true, true)
+	var n := _flotta_db()
+	_cimke(v, Nyelv.t("admiralis") if n == Szabaly.KAPITANY_DB else Nyelv.t("flotta_magyaraz") % [n, Szabaly.KAPITANY_DB], 17)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 16)
+	g.add_theme_constant_override("v_separation", 12)
+	v.add_child(g)
+	for kap in Szabaly.KAPITANY_DB:
+		var db := Adat.hajo_db(kap)
+		var p := PanelContainer.new()
+		p.custom_minimum_size = Vector2(270, 0)
+		g.add_child(p)
+		var pv := VBoxContainer.new()
+		p.add_child(pv)
+		var kp := TextureRect.new()
+		kp.texture = Rajz.kep("hajo/%d" % kap)
+		kp.custom_minimum_size = Vector2(250, 150)
+		kp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		kp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		kp.modulate = Color.WHITE if db > 0 else Color(0.12, 0.1, 0.09)
+		pv.add_child(kp)
+		_cimke(pv, Nyelv.t("hajonev%d" % kap) if db > 0 else "?", 18, true, true)
+		var al := _cimke(pv, Nyelv.t("kapnev%d" % kap) + ("  ·  ×%d" % db if db > 0 else "  ·  " + Nyelv.t("meg_nincs")), 14)
+		al.add_theme_font_override("font", Rajz.dolt_betu)
+	_gomb(v, Nyelv.t("vissza"), _fomenu)
 
 
 func _stat_menu() -> void:
@@ -643,8 +693,9 @@ func _kuld_lepes(lm: Dictionary) -> void:
 func _indit_uj() -> void:
 	var jk: Array = []
 	for h in helyek:
-		jk.append({"nev": h["nev"], "gep": h["tipus"] == "gep"})
+		jk.append({"nev": h["nev"], "gep": h["tipus"] == "gep", "kapitany": int(h.get("kapitany", -1))})
 	a = Szabaly.uj(jk, randi())
+	_gep_nevek()
 	_vege_mutatva = false
 	if mod == "gazda":
 		en = 0
@@ -653,6 +704,26 @@ func _indit_uj() -> void:
 	_asztal()
 	_mentes()
 	Hang.szol("harang")
+
+
+## a gépi kalózok a kapitányuk neméhez illő nevet kapnak (női kapitányhoz női név, férfihez férfi)
+func _gep_nevek() -> void:
+	var foglalt := {}
+	for j in a["jatekosok"]:
+		if not j["gep"]:
+			foglalt[str(j["nev"])] = true
+	for i in a["jatekosok"].size():
+		var j: Dictionary = a["jatekosok"][i]
+		if not j["gep"]:
+			continue
+		var lista: Array = GEP_NOI if Szabaly.KAPITANY_NO[int(j["kapitany"])] else GEP_FERFI
+		for n in lista:
+			if not foglalt.has(n):
+				j["nev"] = n
+				foglalt[n] = true
+				break
+		if i < helyek.size():
+			helyek[i]["nev"] = j["nev"]
 
 
 func _folytat() -> void:
@@ -874,7 +945,7 @@ func _en_lepek() -> bool:
 func _akcio_frissit() -> void:
 	for c in _akcio.get_children():
 		c.queue_free()
-	if int(a["nyertes"]) >= 0:
+	if int(a["nyertes"]) >= 0 or _oktato != null:   # oktató módban itt a felirat jelenik meg
 		return
 	var i := int(a["soron"])
 	if not _en_lepek() or _anim:
@@ -973,13 +1044,16 @@ func _esemeny(e: Dictionary) -> void:
 			Hang.szol("dob")
 			await _tal.gurit(e["dobas"], 0.8 / tempo)
 			var k := 0
+			var talalat := 0
 			for d in e["dobas"]:
 				match int(d[1]):
 					Szabaly.KINCS:
 						Hang.szol("erme", 0.95 + 0.1 * k, 0.05 * k)
 					Szabaly.AGYU:
-						Hang.szol("agyu", 1.0, 0.05 * k)
+						talalat += 1
 				k += 1
+			if talalat > 0:
+				await _agyu_loves(talalat, tempo)
 			_tal.mutat(al)
 			_frissit()
 			await _var(0.45 / tempo)
@@ -1014,6 +1088,83 @@ func _esemeny(e: Dictionary) -> void:
 			await _felirat(Nyelv.t("holtverseny_cim"), Rajz.ARANY, 2.0 / tempo)
 	if _tal:
 		_frissit()
+
+
+## ágyúgolyó a dobásban: középre begördül egy nagy ágyú, és annyiszor lő, ahány találat jött (legfeljebb háromszor)
+func _agyu_loves(db: int, tempo: float) -> void:
+	var ag := Rajz.kep("ikon/agyu_nagy")
+	var fu := Rajz.kep("ikon/fust")
+	var golyo := Rajz.kep("ikon/agyugolyo")
+	if ag == null:
+		Hang.szol("agyu")
+		return
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	var sotet := ColorRect.new()
+	sotet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sotet.color = Color(0, 0, 0, 0.0)
+	sotet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(sotet)
+	var agyu := TextureRect.new()
+	agyu.texture = ag
+	agyu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	agyu.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	agyu.size = Vector2(420, 252)
+	var cel := Vector2(300, 250)
+	agyu.position = Vector2(-460, cel.y)
+	c.add_child(agyu)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(sotet, "color:a", 0.4, 0.3 / tempo)
+	tw.tween_property(agyu, "position:x", cel.x, 0.35 / tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	var torok := cel + Vector2(agyu.size.x * 0.97, agyu.size.y * 0.2)   # a cső vége
+	for n in mini(db, 3):
+		Hang.szol("agyu", 1.0 + n * 0.06)
+		# torkolattűz és füst
+		if fu:
+			var f := TextureRect.new()
+			f.texture = fu
+			f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+			f.size = Vector2(380, 270)
+			f.pivot_offset = Vector2(0, f.size.y / 2)
+			f.position = torok - Vector2(10, f.size.y / 2)
+			f.scale = Vector2(0.25, 0.25)
+			c.add_child(f)
+			var tf := create_tween().set_parallel()
+			tf.tween_property(f, "scale", Vector2(1.15, 1.15), 0.5 / tempo).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			tf.tween_property(f, "position:x", f.position.x + 60, 1.0 / tempo)
+			tf.tween_property(f, "modulate:a", 0.0, 0.9 / tempo).set_delay(0.25 / tempo)
+			tf.chain().tween_callback(f.queue_free)
+		# a kirepülő golyó
+		if golyo:
+			var g := TextureRect.new()
+			g.texture = golyo
+			g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+			g.size = Vector2(34, 46)
+			g.position = torok - Vector2(0, 23)
+			c.add_child(g)
+			var tg := create_tween()
+			tg.tween_property(g, "position", Vector2(1320, torok.y - 90), 0.3 / tempo)
+			tg.tween_callback(g.queue_free)
+		# hátrarúgás és rázkódás
+		var tr := create_tween()
+		tr.tween_property(agyu, "position:x", cel.x - 38, 0.06 / tempo)
+		tr.tween_property(agyu, "position:x", cel.x, 0.3 / tempo).set_trans(Tween.TRANS_QUAD)
+		if _kepernyo:
+			_razkodas(_kepernyo)
+		await _var(0.55 / tempo)
+	await _var(0.35 / tempo)
+	var tk := create_tween().set_parallel()
+	tk.tween_property(agyu, "position:x", -460.0, 0.3 / tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tk.tween_property(sotet, "color:a", 0.0, 0.3 / tempo)
+	await tk.finished
+	c.queue_free()
+	if _kepernyo:
+		_kepernyo.position = Vector2.ZERO
 
 
 func _var(mp: float) -> void:
@@ -1215,6 +1366,34 @@ func _vege_kepernyo() -> void:
 			l.add_theme_color_override("font_color", Color("f6d55c"))
 		_cimke(g, Nyelv.t("kapnev%d" % int(j["kapitany"])), 17, false).add_theme_font_override("font", Rajz.dolt_betu)
 		_cimke(g, Nyelv.t("pont_db") % int(j["pont"]), 19, false).add_theme_color_override("font_color", Rajz.ARANY)
+	# zsákmány: ha ezen a gépen ülő ember nyert, elnyeri a második helyezett kapitányának hajóját
+	var helyi_nyert: bool = (mod == "helyi" and _helyi_ember(gyoztes)) or (mod != "helyi" and gyoztes == en)
+	if helyi_nyert and a["jatekosok"].size() > 1:
+		var masodik := -1
+		for i in sorrend:
+			if int(i) != gyoztes:
+				masodik = int(i)
+				break
+		var kap := int(a["jatekosok"][masodik]["kapitany"])
+		var hanyszor := Adat.zsakmany(kap)
+		var zh := HBoxContainer.new()
+		zh.alignment = BoxContainer.ALIGNMENT_CENTER
+		zh.add_theme_constant_override("separation", 12)
+		v.add_child(zh)
+		var hk := TextureRect.new()
+		hk.texture = Rajz.kep("hajo/%d" % kap)
+		hk.custom_minimum_size = Vector2(110, 80)
+		hk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		zh.add_child(hk)
+		var zs := Nyelv.t("zsakmany") % [_jnev(masodik), Nyelv.t("hajonev%d" % kap)]
+		if hanyszor > 1:
+			zs += "\n" + Nyelv.t("zsakmany_mar") % hanyszor
+		var zl := _cimke(zh, zs, 18, false)
+		zl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		zl.custom_minimum_size.x = 400
+		zl.add_theme_color_override("font_color", Color("f6d55c"))
+		Hang.szol("siker", 1.0, 0.3)
 	_cimke(v, Nyelv.t("jatekido") % _ido_szoveg(float(a["ido"])), 16)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1288,6 +1467,9 @@ func _kepernyokep(fajl: String, args: PackedStringArray) -> void:
 		var ut: Dictionary = a["naplo"].back()
 		_tal.mutat(Szabaly.allas(ut), ut.get("dobas", []))
 		_frissit()
+	elif "--flotta" in args:
+		Adat.flotta = {"0": 1, "2": 3, "5": 1}
+		_flotta_menu()
 	elif "--szabaly" in args:
 		_szabaly_menu()
 	elif "--uj" in args:

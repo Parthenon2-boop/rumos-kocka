@@ -18,6 +18,8 @@ const SZOVEG := {
 		"utantolt": "Ha kifogy a pohár, a kör kincses kockái visszakerülnek bele – a kincs megmarad.",
 		"tovabb": "És így tovább, amíg valaki el nem éri a 13 kincset…",
 		"utolso_kor": "13 kincs! Most mindenki sorra kerül még egyszer, hogy utolérje – utána a legtöbb kincs nyer.",
+		"agyu": "Ágyúgolyó! Minden ágyúgolyós kocka egy találat – három találattól elsüllyed a hajó.",
+		"zsakmany": "A győztes elnyeri a második helyezett kapitányának hajóját – a „Flottám” menüben gyűjtheted őket.",
 		"outro": "Játssz gép ellen, egy gépen többen vagy online – a böngészőben, telefonon vagy a ParthLauncherrel!",
 	},
 	"en": {
@@ -34,6 +36,8 @@ const SZOVEG := {
 		"utantolt": "If the cup runs out, the turn’s treasure dice go back in – the treasure is kept.",
 		"tovabb": "And so on, until someone reaches 13 treasure…",
 		"utolso_kor": "13 treasure! Now everyone gets one more turn to catch up – then the most treasure wins.",
+		"agyu": "Cannonball! Every cannonball die is a hit – three hits sink the ship.",
+		"zsakmany": "The winner captures the ship of the runner-up’s captain – collect them in the “My fleet” menu.",
 		"outro": "Play against the computer, with friends on one device or online – in the browser, on your phone or with ParthLauncher!",
 	},
 	"de": {
@@ -50,6 +54,8 @@ const SZOVEG := {
 		"utantolt": "Ist der Becher leer, kommen die Schatzwürfel des Zuges zurück hinein – der Schatz bleibt.",
 		"tovabb": "Und so weiter, bis jemand 13 Schätze hat…",
 		"utolso_kor": "13 Schätze! Jetzt sind alle noch einmal dran, um aufzuholen – dann gewinnt, wer die meisten hat.",
+		"agyu": "Kanonenkugel! Jeder Kanonenkugel-Würfel ist ein Treffer – drei Treffer versenken das Schiff.",
+		"zsakmany": "Der Sieger kapert das Schiff des Kapitäns auf Platz zwei – sammle sie im Menü „Meine Flotte“.",
 		"outro": "Spiel gegen den Computer, zu mehreren an einem Gerät oder online – im Browser, auf dem Handy oder mit dem ParthLauncher!",
 	},
 }
@@ -86,9 +92,10 @@ func _ready() -> void:
 	sb.content_margin_top = 12
 	sb.content_margin_bottom = 14
 	_panel.add_theme_stylebox_override("panel", sb)
-	_panel.position = Vector2(110, 600)
-	_panel.size = Vector2(1060, 100)
-	_panel.custom_minimum_size = Vector2(1060, 0)
+	# a felirat a jobb alsó lépéspanel helyén jelenik meg (oktató módban az üres), így semmit nem takar
+	_panel.position = Vector2(536, 538)
+	_panel.size = Vector2(724, 100)
+	_panel.custom_minimum_size = Vector2(724, 0)
 	_panel.modulate.a = 0.0
 	add_child(_panel)
 	_cimke = Label.new()
@@ -96,7 +103,7 @@ func _ready() -> void:
 	_cimke.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cimke.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cimke.add_theme_font_override("font", Rajz.szoveg_betu)
-	_cimke.add_theme_font_size_override("font_size", 27)
+	_cimke.add_theme_font_size_override("font_size", 23)
 	_cimke.add_theme_color_override("font_color", Color("f3e6c4"))
 	_panel.add_child(_cimke)
 
@@ -113,9 +120,9 @@ func felirat(k: String, ido := 0.0) -> void:
 func _mutat(k: String, ido: float) -> void:
 	var s := t(k)
 	_cimke.text = s
-	_panel.size = Vector2(1060, 0)
+	_panel.size = Vector2(724, 0)
 	await get_tree().process_frame
-	_panel.position.y = 708 - _panel.size.y
+	_panel.position.y = 622 - _panel.size.y / 2.0
 	var tw := create_tween()
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.35)
 	await tw.finished
@@ -142,6 +149,11 @@ func esemeny_elott(e: Dictionary) -> void:
 				felirat("tovabb")
 		"dobas":
 			_dobasok += 1
+			var agyus := false
+			for d in e.get("dobas", []):
+				agyus = agyus or int(d[1]) == Szabaly.AGYU
+			if agyus and _dobasok > 1:
+				await _egyszer("agyu")
 			if _dobasok == 1:
 				await _egyszer("dobas")
 			elif _dobasok == 2:
@@ -155,6 +167,7 @@ func esemeny_elott(e: Dictionary) -> void:
 ## a játszma vége után
 func vege() -> void:
 	await get_tree().create_timer(3.0).timeout
+	await felirat("zsakmany")
 	await felirat("outro")
 	await get_tree().create_timer(1.0).timeout
 	get_tree().quit()

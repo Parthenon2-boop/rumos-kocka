@@ -50,6 +50,18 @@ static func kapitany_kep(k: int) -> Texture2D:
 
 ## egy kocka: lekerekített négyzet a hajó színében, rajta a lap jele. lap < 0: üres (pohárban, dobás előtt)
 static func kocka(c: CanvasItem, kozep: Vector2, meret: float, szin: int, lap: int, forgas := 0.0, modul := Color.WHITE) -> void:
+	# élethű kocka (art/kocka/<szín>_<lap>.png), ha megvan
+	var t := kep("kocka/%d_%s" % [clampi(szin, 0, 2), str(lap) if lap >= 0 else "ures"])
+	if t:
+		c.draw_set_transform(kozep, forgas, Vector2.ONE)
+		var arnyek := Rect2(-Vector2(meret, meret) / 2.0 + Vector2(meret * 0.05, meret * 0.07), Vector2(meret, meret))
+		var sb0 := StyleBoxFlat.new()
+		sb0.bg_color = Color(0, 0, 0, 0.4 * modul.a)
+		sb0.set_corner_radius_all(int(meret * 0.18))
+		c.draw_style_box(sb0, arnyek)
+		c.draw_texture_rect(t, Rect2(-Vector2(meret, meret) / 2.0, Vector2(meret, meret)), false, modul)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var sz: Color = KOCKA_SZIN[clampi(szin, 0, 2)] * modul
 	var sot: Color = KOCKA_SOT[clampi(szin, 0, 2)] * modul
 	c.draw_set_transform(kozep, forgas, Vector2.ONE)
@@ -82,7 +94,20 @@ static func lap_jel(c: CanvasItem, kozep: Vector2, r: float, lap: int, alfa := 1
 			agyugolyo(c, kozep, r, alfa)
 
 
+## élethű ikon (art/ikon/<nev>.png, átlátszó háttérrel) a megadott körbe illesztve; ha nincs, false
+static func ikon(c: CanvasItem, nev: String, kozep: Vector2, r: float, alfa := 1.0) -> bool:
+	var t := kep("ikon/" + nev)
+	if t == null:
+		return false
+	var ts := t.get_size()
+	var ar := (2.0 * r) / maxf(ts.x, ts.y)
+	c.draw_texture_rect(t, Rect2(kozep - ts * ar / 2.0, ts * ar), false, Color(1, 1, 1, alfa))
+	return true
+
+
 static func erme(c: CanvasItem, kozep: Vector2, r: float, alfa := 1.0) -> void:
+	if ikon(c, "erme", kozep, r * 1.05, alfa):
+		return
 	c.draw_circle(kozep + Vector2(r * 0.06, r * 0.08), r, Color(0.3, 0.2, 0.0, 0.5 * alfa))
 	c.draw_circle(kozep, r, Color(Color("e8b923"), alfa))
 	c.draw_circle(kozep, r * 0.78, Color(Color("f6d55c"), alfa))
@@ -95,6 +120,8 @@ static func erme(c: CanvasItem, kozep: Vector2, r: float, alfa := 1.0) -> void:
 
 
 static func agyugolyo(c: CanvasItem, kozep: Vector2, r: float, alfa := 1.0) -> void:
+	if ikon(c, "agyugolyo", kozep, r * 1.15, alfa):
+		return
 	c.draw_circle(kozep, r * 0.95, Color(0.08, 0.08, 0.1, alfa))
 	c.draw_circle(kozep + Vector2(-r * 0.3, -r * 0.3), r * 0.25, Color(1, 1, 1, 0.3 * alfa))
 	# kanóc és szikra
@@ -108,6 +135,8 @@ static func agyugolyo(c: CanvasItem, kozep: Vector2, r: float, alfa := 1.0) -> v
 
 
 static func hullam(c: CanvasItem, kozep: Vector2, r: float, alfa := 1.0) -> void:
+	if ikon(c, "hullam", kozep, r * 1.1, alfa):
+		return
 	for sor in 3:
 		var pts := PackedVector2Array()
 		var y := kozep.y + (sor - 1) * r * 0.55
@@ -119,6 +148,8 @@ static func hullam(c: CanvasItem, kozep: Vector2, r: float, alfa := 1.0) -> void
 
 ## a pohár (bőrkupa), benne a még meglévő kockák száma színenként
 static func pohar(c: CanvasItem, kozep: Vector2, r: float) -> void:
+	if ikon(c, "pohar", kozep, r * 1.25):
+		return
 	var pts := PackedVector2Array([kozep + Vector2(-r * 0.8, -r), kozep + Vector2(r * 0.8, -r),
 		kozep + Vector2(r * 0.62, r), kozep + Vector2(-r * 0.62, r)])
 	c.draw_colored_polygon(pts, Color("5a3a22"))

@@ -16,6 +16,11 @@ func t(k: String) -> String:
 
 const SZ := {
 "hu": {
+	"flottam": "Flottám", "flotta_magyaraz": "Ha megnyersz egy meccset, elnyered a második helyezett kapitányának hajóját. Gyűjtsd össze mind a hatot! (%d / %d)",
+	"admiralis": "Mind a hat hajó a tiéd – Admirális lettél!", "zsakmany": "Zsákmány: elnyerted %s hajóját, a(z) „%s” nevűt!",
+	"zsakmany_mar": "(ebből már %d van a flottádban)", "meg_nincs": "még nincs meg", "kap_veletlen": "Véletlen kapitány",
+	"hajonev0": "Vén Sirály", "hajonev1": "Rumos Rózsa", "hajonev2": "Vasmacska", "hajonev3": "Tüzes Tőr", "hajonev4": "Iránytű", "hajonev5": "Zöld Toll",
+	"zsakmany_szabaly": "[b]Zsákmány[/b]\nHa megnyersz egy meccset, elnyered a második helyezett kapitányának hajóját. A hajóidat a „Flottám” menüben látod – gyűjtsd össze mind a hatot!",
 	"cim": "Rumos Kocka", "alcim": "Kalózos kockajáték 2–6 játékosnak",
 	"szabaly": "Játékszabály", "folytat": "Folytatás", "uj_jatek": "Új játék", "online": "Online játék",
 	"stat": "Statisztika", "beall": "Beállítások", "kilep": "Kilépés", "vissza": "Vissza", "oktato_video": "Oktatóvideó",
@@ -68,6 +73,11 @@ const SZ := {
 	"szabaly_tipp": "[b]Tipp[/b]\nA piros kockák veszélyesek: ha kettő a kezedben marad, gondold meg, dobsz-e még. A gyors mondatokkal („Mondd…”) ugrathatod a többieket.",
 },
 "en": {
+	"flottam": "My fleet", "flotta_magyaraz": "Win a game and you capture the ship of the runner-up’s captain. Collect all six! (%d / %d)",
+	"admiralis": "All six ships are yours – you are an Admiral!", "zsakmany": "Loot: you captured the ship of %s, the “%s”!",
+	"zsakmany_mar": "(you now have %d of these)", "meg_nincs": "not yet captured", "kap_veletlen": "Random captain",
+	"hajonev0": "Old Gull", "hajonev1": "Rum Rose", "hajonev2": "Iron Anchor", "hajonev3": "Fiery Dagger", "hajonev4": "Compass", "hajonev5": "Green Feather",
+	"zsakmany_szabaly": "[b]Loot[/b]\nWin a game and you capture the ship of the runner-up’s captain. See your ships in the “My fleet” menu – collect all six!",
 	"cim": "Rumos Kocka", "alcim": "A pirate dice game for 2–6 players",
 	"szabaly": "Rules", "folytat": "Continue", "uj_jatek": "New game", "online": "Online game",
 	"stat": "Statistics", "beall": "Settings", "kilep": "Quit", "vissza": "Back", "oktato_video": "Tutorial video",
@@ -120,6 +130,11 @@ const SZ := {
 	"szabaly_tipp": "[b]Tip[/b]\nRed dice are dangerous: if two stay in your hand, think twice before rolling again. Tease the others with the quick phrases (“Say…”).",
 },
 "de": {
+	"flottam": "Meine Flotte", "flotta_magyaraz": "Gewinnst du eine Partie, kaperst du das Schiff des Kapitäns auf Platz zwei. Sammle alle sechs! (%d / %d)",
+	"admiralis": "Alle sechs Schiffe gehören dir – du bist Admiral!", "zsakmany": "Beute: du hast das Schiff von %s gekapert, die „%s“!",
+	"zsakmany_mar": "(davon hast du jetzt %d)", "meg_nincs": "noch nicht gekapert", "kap_veletlen": "Zufälliger Kapitän",
+	"hajonev0": "Alte Möwe", "hajonev1": "Rumrose", "hajonev2": "Eisenanker", "hajonev3": "Feuerdolch", "hajonev4": "Kompass", "hajonev5": "Grüne Feder",
+	"zsakmany_szabaly": "[b]Beute[/b]\nGewinnst du eine Partie, kaperst du das Schiff des Kapitäns auf Platz zwei. Deine Schiffe siehst du im Menü „Meine Flotte“ – sammle alle sechs!",
 	"cim": "Rumos Kocka", "alcim": "Ein Piraten-Würfelspiel für 2–6 Spieler",
 	"szabaly": "Spielregeln", "folytat": "Weiter", "uj_jatek": "Neues Spiel", "online": "Online-Spiel",
 	"stat": "Statistik", "beall": "Einstellungen", "kilep": "Beenden", "vissza": "Zurück", "oktato_video": "Erklärvideo",

@@ -27,6 +27,8 @@ const LAPOK := [[KINCS, KINCS, KINCS, HULLAM, HULLAM, AGYU],
 	[KINCS, KINCS, HULLAM, HULLAM, AGYU, AGYU],
 	[KINCS, HULLAM, HULLAM, AGYU, AGYU, AGYU]]
 const POHAR_ALAP := [ZOLD, ZOLD, ZOLD, ZOLD, ZOLD, ZOLD, SARGA, SARGA, SARGA, SARGA, PIROS, PIROS, PIROS]
+## a kapitányok neme (a gépi kalózok ehhez illő nevet kapnak): Bors, Rozi, Henrik, Agáta, Teodor, Pál
+const KAPITANY_NO := [false, true, false, true, false, false]
 ## melyik képességet kell gombbal elindítani (a többi magától hat)
 const KEPESSEG_GOMB := [false, true, true, false, true, true]
 
@@ -45,15 +47,26 @@ static func uj(jatekosok: Array, mag: int) -> Dictionary:
 		"pohar": [], "kez": [], "kincs": [], "kincs_db": 0, "agyu": [], "utolso": [], "dobas_db": 0,
 		"limit": 3, "papagaj": false, "utolso_kor": -1, "aktiv": [], "kor": 1, "nyertes": -1, "ok": "",
 		"naplo": [], "lepes": 0, "ido": 0.0}
-	var kapitanyok: Array = range(KAPITANY_DB)
-	for i in range(kapitanyok.size() - 1, 0, -1):
+	# a választott kapitányok (ha valaki választott), a többieknek a maradékból sorsolunk
+	var foglalt := {}
+	for j in jatekosok:
+		var k := int(j.get("kapitany", -1))
+		if k >= 0 and k < KAPITANY_DB and not foglalt.has(k):
+			foglalt[k] = true
+	var maradek: Array = range(KAPITANY_DB).filter(func(k): return not foglalt.has(k))
+	for i in range(maradek.size() - 1, 0, -1):
 		var k := _r(a, i + 1)
-		var t: int = kapitanyok[i]
-		kapitanyok[i] = kapitanyok[k]
-		kapitanyok[k] = t
+		var t: int = maradek[i]
+		maradek[i] = maradek[k]
+		maradek[k] = t
+	var kiosztva := {}
 	for i in n:
+		var k := int(jatekosok[i].get("kapitany", -1))
+		if k < 0 or k >= KAPITANY_DB or kiosztva.has(k):
+			k = int(maradek.pop_front()) if not maradek.is_empty() else i % KAPITANY_DB
+		kiosztva[k] = true
 		a["jatekosok"].append({"nev": str(jatekosok[i].get("nev", "?")), "gep": bool(jatekosok[i].get("gep", false)),
-			"kapitany": kapitanyok[i % KAPITANY_DB], "pont": 0, "hasznalt": false})
+			"kapitany": k, "pont": 0, "hasznalt": false})
 		a["aktiv"].append(i)
 	a["soron"] = _r(a, n)
 	_naplo(a, {"t": "kezdet", "ki": a["soron"]})
