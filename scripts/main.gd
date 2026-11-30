@@ -1,7 +1,7 @@
 extends Control
 ## RUMOS KOCKA – menük, asztal, körök, animációk, online szoba.
 
-const VERZIO := "1.1"
+const VERZIO := "1.1.1"
 const GEP_NEVEK := ["Sós Samu", "Kampós Kata", "Vén Vendel", "Tengeri Teri", "Csontos Csaba", "Hordó Hugó"]
 ## a gépi kalózok neve a kapitányuk neméhez igazodik (a játék indításakor)
 const GEP_NOI := ["Kampós Kata", "Tengeri Teri", "Sós Sári", "Viharos Vilma"]
@@ -1185,17 +1185,28 @@ func _felirat(s: String, szin: Color, ido: float) -> void:
 	l.position = Vector2(0, 280)
 	l.pivot_offset = l.size / 2
 	l.scale = Vector2(0.6, 0.6)
-	l.modulate.a = 0.0
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
+	# sötét sáv a felirat mögött, hogy ne írjon rá a játéktérre (semmi ne lógjon egymásra)
+	var sav := ColorRect.new()
+	sav.color = Color(0.03, 0.02, 0.015, 0.82)
+	sav.position = Vector2(0, 290)
+	sav.size = Vector2(1280, 140)
+	sav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tarto := Control.new()
+	tarto.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tarto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tarto.modulate.a = 0.0
+	tarto.add_child(sav)
+	tarto.add_child(l)
+	add_child(tarto)
 	var tw := create_tween()
 	tw.set_parallel()
 	tw.tween_property(l, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 1.0, 0.25)
+	tw.tween_property(tarto, "modulate:a", 1.0, 0.25)
 	tw.chain().tween_interval(maxf(ido - 0.6, 0.2))
-	tw.chain().tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_property(tarto, "modulate:a", 0.0, 0.3)
 	await tw.finished
-	l.queue_free()
+	tarto.queue_free()
 
 
 func _razkodas(c: Control) -> void:
