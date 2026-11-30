@@ -1,7 +1,7 @@
 extends Control
 ## RUMOS KOCKA – menük, asztal, körök, animációk, online szoba.
 
-const VERZIO := "1.1.4"
+const VERZIO := "1.1.5"
 const GEP_NEVEK := ["Sós Samu", "Kampós Kata", "Vén Vendel", "Tengeri Teri", "Csontos Csaba", "Hordó Hugó"]
 ## a gépi kalózok neve a kapitányuk neméhez igazodik (a játék indításakor)
 const GEP_NOI := ["Kampós Kata", "Tengeri Teri", "Sós Sári", "Viharos Vilma"]
