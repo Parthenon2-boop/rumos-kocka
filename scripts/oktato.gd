@@ -120,9 +120,13 @@ func felirat(k: String, ido := 0.0) -> void:
 func _mutat(k: String, ido: float) -> void:
 	var s := t(k)
 	_cimke.text = s
-	_panel.size = Vector2(724, 0)
+	# a menünél (még nincs asztal) a menüpanel alatt, teljes szélességben; az asztalnál a lépéspanel helyén
+	var asztal: bool = m.get("_tal") != null
+	_panel.custom_minimum_size = Vector2(724 if asztal else 1060, 0)
+	_panel.size = Vector2(724 if asztal else 1060, 0)
+	_panel.position.x = 536 if asztal else 110
 	await get_tree().process_frame
-	_panel.position.y = 622 - _panel.size.y / 2.0
+	_panel.position.y = (622 - _panel.size.y / 2.0) if asztal else (676 - _panel.size.y / 2.0)
 	var tw := create_tween()
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.35)
 	await tw.finished
