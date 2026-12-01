@@ -1,7 +1,7 @@
 extends Control
 ## RUMOS KOCKA – menük, asztal, körök, animációk, online szoba.
 
-const VERZIO := "1.1.6"
+const VERZIO := "1.1.7"
 const GEP_NEVEK := ["Sós Samu", "Kampós Kata", "Vén Vendel", "Tengeri Teri", "Csontos Csaba", "Hordó Hugó"]
 ## a gépi kalózok neve a kapitányuk neméhez igazodik (a játék indításakor)
 const GEP_NOI := ["Kampós Kata", "Tengeri Teri", "Sós Sári", "Viharos Vilma"]
@@ -28,6 +28,8 @@ var _auto := false             # próbafuttatás: a saját lépéseimet is a gé
 var _oktato: Node = null       # oktatóvideó-mód (scripts/oktato.gd)
 var _ujra_frissit := false
 var _v_soron := 0              # akinek a körét éppen mutatjuk (animáció közben eltérhet az állapottól)
+var _hazavitt := false         # a mutatott kör kincse már a kártyán van (nem kell „(+N)”)
+var _pont_kep := {}            # animáció közben: játékos → a kártyáján mutatott pont
 
 # asztal elemei
 var _hajok: Array = []
@@ -890,7 +892,9 @@ func _frissit() -> void:
 	if _tal == null or a.is_empty():
 		return
 	var vege := int(a["nyertes"]) >= 0
-	if not _anim:
+	# a soron lévőt csak akkor vesszük az állapotból, ha minden esemény lejátszódott: különben a hazavitt
+	# kincs „(+N)”-je a következő játékos kártyáján villanna fel
+	if not _anim and _latott >= a["naplo"].size():
 		_v_soron = int(a["soron"])
 	var max_pont := 0
 	for j in a["jatekosok"]:
@@ -905,7 +909,10 @@ func _frissit() -> void:
 		h.hasznalt = bool(j["hasznalt"])
 		h.gep = bool(j["gep"])
 		h.soron = i == _v_soron and not vege
-		h.kor_kincs = int(_tal.allas["kincs_db"]) if h.soron else 0
+		h.kor_kincs = int(_tal.allas["kincs_db"]) if h.soron and not _hazavitt else 0
+		# az animáció alatt a pont az esemény pillanatáig látszik (a hazavitt kincs akkor ugrik rá, amikor odaér)
+		if _anim and _pont_kep.has(i):
+			h.pont = int(_pont_kep[i])
 		h.vezet = max_pont > 0 and int(j["pont"]) == max_pont
 		h.kiesett = not i in aktiv
 		h.queue_redraw()
@@ -1036,6 +1043,7 @@ func _esemeny(e: Dictionary) -> void:
 	match str(e.get("t", "")):
 		"kor":
 			_v_soron = int(e["ki"])
+			_hazavitt = false
 			_tal.mutat(al, [])
 			_frissit()
 			Hang.szol("harang", 1.0, 0.0)
@@ -1077,9 +1085,22 @@ func _esemeny(e: Dictionary) -> void:
 			_razkodas(_tal)
 			await _felirat(Nyelv.t("elsullyedt_cim") % _jnev(int(e["ki"])), Color("ff6a4a"), 1.7 / tempo)
 		"haza":
+			# a kincs annál marad, aki hazavitte: az érmék az ő kártyájára repülnek, és ott jelenik meg a „+N”
+			var ki := int(e["ki"])
+			var db := int(e["db"])
+			_v_soron = ki
+			_hazavitt = false
+			_pont_kep = {ki: int(e["pont"]) - db}
 			_tal.mutat(al)
+			_frissit()
 			Hang.szol("siker")
-			await _felirat("+%d" % int(e["db"]), Color("f6d55c"), 1.2 / tempo)
+			_felirat(Nyelv.t("haza_cim") % [_jnev(ki), db], Color("f6d55c"), 1.4 / tempo)
+			await _erme_repul(ki, db, tempo)
+			_hazavitt = true
+			_pont_kep = {ki: int(e["pont"])}
+			_frissit()
+			await _plusz_kartyan(ki, db, tempo)
+			_pont_kep = {}
 		"utolso_kor":
 			Hang.szol("harang", 0.8)
 			await _felirat(Nyelv.t("utolso_kor_cim") % _jnev(int(e["ki"])), Rajz.ARANY, 2.2 / tempo)
@@ -1215,6 +1236,92 @@ func _razkodas(c: Control) -> void:
 	for k in 6:
 		tw.tween_property(c, "position", p + Vector2(randf_range(-8, 8), randf_range(-4, 4)), 0.04)
 	tw.tween_property(c, "position", p, 0.05)
+
+
+## a hazavitt kincs érméi ívben az asztalról a játékos kártyájára repülnek, csilingelve
+func _erme_repul(ki: int, db: int, tempo: float) -> void:
+	if ki < 0 or ki >= _hajok.size() or db <= 0:
+		return
+	var tex := Rajz.kep("ikon/erme")
+	var cel_r: Rect2 = (_hajok[ki] as Control).get_global_rect()
+	var cel := cel_r.position + Vector2(cel_r.size.x / 2, cel_r.size.y - 24) - global_position
+	var tal_r := _tal.get_global_rect()
+	var tarto := Control.new()
+	tarto.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tarto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tarto)
+	var n := mini(db, 8)
+	var ido := 0.55 / tempo
+	var utolso: Tween = null
+	for k in n:
+		var e: Control
+		if tex:
+			var tr := TextureRect.new()
+			tr.texture = tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+			e = tr
+		else:
+			var cr := ColorRect.new()
+			cr.color = Color("e8b923")
+			e = cr
+		e.size = Vector2(34, 34)
+		e.pivot_offset = e.size / 2
+		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var start := tal_r.get_center() - global_position + Vector2(randf_range(-90, 90), randf_range(-30, 40))
+		e.position = start - e.size / 2
+		e.modulate.a = 0.0
+		tarto.add_child(e)
+		var csucs := Vector2((start.x + cel.x) / 2 + randf_range(-60, 60), minf(start.y, cel.y) - 80)
+		var kesl := k * 0.08 / tempo
+		var tw := create_tween()
+		tw.tween_interval(kesl)
+		tw.tween_property(e, "modulate:a", 1.0, 0.08)
+		# íves pálya: másodfokú Bézier a kezdőpont, egy felső csúcs és a kártya között
+		var repul := func(t: float) -> void:
+			var p: Vector2 = start.lerp(csucs, t).lerp(csucs.lerp(cel, t), t)
+			e.position = p - e.size / 2
+			e.rotation = t * TAU * 1.5
+			e.scale = Vector2.ONE * lerpf(1.15, 0.6, t)
+		tw.tween_method(repul, 0.0, 1.0, ido).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func(): Hang.szol("erme", 1.0 + 0.06 * k))
+		tw.tween_property(e, "modulate:a", 0.0, 0.06)
+		utolso = tw
+	if utolso:
+		await utolso.finished
+	tarto.queue_free()
+
+
+## a játékos kártyája fölött felugrik és elúszik a „+N” (ott, ahová a kincs került)
+func _plusz_kartyan(ki: int, db: int, tempo: float) -> void:
+	if ki < 0 or ki >= _hajok.size():
+		return
+	var h: Control = _hajok[ki]
+	var r := h.get_global_rect()
+	# a kártya röviden felvillan
+	var tw0 := create_tween()
+	tw0.tween_property(h, "modulate", Color(1.5, 1.35, 0.9), 0.12)
+	tw0.tween_property(h, "modulate", Color.WHITE, 0.35)
+	var l := Label.new()
+	l.text = "+%d" % db
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", Rajz.cim_betu)
+	l.add_theme_font_size_override("font_size", 40)
+	l.add_theme_color_override("font_color", Color("f6d55c"))
+	l.add_theme_constant_override("outline_size", 9)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = Vector2(r.size.x, 50)
+	l.pivot_offset = l.size / 2
+	l.position = Vector2(r.position.x, r.position.y + r.size.y * 0.35) - global_position
+	l.scale = Vector2(0.4, 0.4)
+	add_child(l)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - 40, 0.9 / tempo).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(l, "modulate:a", 0.0, 0.3)
+	await tw.finished
+	l.queue_free()
 
 
 # ── Üzenetek (gyors mondatok) ─────────────────────────────
@@ -1478,6 +1585,8 @@ func _kepernyokep(fajl: String, args: PackedStringArray) -> void:
 		var ut: Dictionary = a["naplo"].back()
 		_tal.mutat(Szabaly.allas(ut), ut.get("dobas", []))
 		_frissit()
+		if "--haza" in args and int(a["soron"]) == 0 and str(a["fazis"]) == "dont":
+			_lep(0, {"t": "haza"})    # próba: a hazavitt kincs animációja (filmre vehető)
 	elif "--flotta" in args:
 		Adat.flotta = {"0": 1, "2": 3, "5": 1}
 		_flotta_menu()
